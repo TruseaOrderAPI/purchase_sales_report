@@ -1254,11 +1254,10 @@ function showTab(tab, btn) {
 
 async function loadAll() {
   document.getElementById('syncInfo').textContent='Syncing…';
-  document.querySelectorAll('.page').forEach(p=>{
-    p.innerHTML='<div class="loading"><div class="spinner"></div>Loading…</div>';
+  ['overviewContent','monthContent','fishwiseContent','purchaseContent','salesContent'].forEach(id=>{
+    const cel = document.getElementById(id);
+    if (cel) cel.innerHTML='<div class="loading"><div class="spinner"></div>Loading…</div>';
   });
-  // Re-set active page
-  document.getElementById('page_overview').classList.add('active');
   try {
     const [purchase, sales] = await Promise.all([fetchPurchase(), fetchSales()]);
     _purchaseRows = purchase;
