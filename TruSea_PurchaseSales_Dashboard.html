@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>TruSea — Purchase vs Sales Dashboard</title>
+<style>
+/* ── TOKENS ── */
+:root {
+  --ink:     #0d1b2a;
+  --ink2:    #1e3448;
+  --teal:    #00c9a7;
+  --teal2:   #00a98f;
+  --amber:   #f59e0b;
+  --red:     #ef4444;
+  --green:   #22c55e;
+  --blue:    #3b82f6;
+  --purple:  #8b5cf6;
+  --bg:      #f0f4f8;
+  --card:    #ffffff;
+  --border:  #e2e8f0;
+  --text:    #1e293b;
+  --text2:   #64748b;
+  --text3:   #94a3b8;
+  --font:    -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── HEADER ── */
+.dash-header{
+  background:linear-gradient(135deg,var(--ink) 0%,var(--ink2) 100%);
+  padding:16px 20px 14px;
+  position:sticky;top:0;z-index:100;
+  box-shadow:0 2px 20px rgba(0,0,0,0.3);
+}
+.header-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-icon{width:36px;height:36px;background:var(--teal);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.brand-name{font-size:17px;font-weight:800;color:#fff;letter-spacing:-0.3px}
+.brand-sub{font-size:10px;color:rgba(255,255,255,0.45);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-top:1px}
+.sync-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.sync-info{font-size:11px;color:rgba(255,255,255,0.45)}
+.sync-btn{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:20px;padding:4px 12px;font-size:11px;color:#fff;cursor:pointer;font-family:var(--font)}
+.sync-btn:active{opacity:0.7}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border);background:#fff;padding:0 12px}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{
+  flex-shrink:0;padding:12px 16px;
+  font-size:12px;font-weight:700;color:var(--text2);
+  border:none;background:none;cursor:pointer;
+  border-bottom:3px solid transparent;
+  font-family:var(--font);transition:all 0.15s;white-space:nowrap;
+}
+.tab-btn.active{color:var(--ink);border-bottom-color:var(--teal)}
+
+/* ── PAGE SECTIONS ── */
+.page{display:none;padding:14px 14px 60px}
+.page.active{display:block}
+
+/* ── SECTION CARD ── */
+.section-card{
+  background:var(--card);border-radius:18px;
+  border:1px solid var(--border);
+  overflow:hidden;margin-bottom:14px;
+  box-shadow:0 2px 12px rgba(0,0,0,0.06);
+}
+.section-head{
+  padding:14px 16px 12px;border-bottom:1px solid var(--border);
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  background:#fafafa;
+}
+.section-title{font-size:14px;font-weight:800;color:var(--ink)}
+.section-sub{font-size:11px;color:var(--text2);margin-top:3px}
+.section-actions{display:flex;gap:6px;align-items:center;flex-shrink:0;flex-wrap:wrap}
+
+/* ── OVERVIEW STRIP ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--border)}
+.kpi-grid.four{grid-template-columns:repeat(4,1fr)}
+.kpi-cell{background:var(--card);padding:14px 12px;text-align:center}
+.kpi-val{font-size:22px;font-weight:900;color:var(--ink);letter-spacing:-0.5px;line-height:1}
+.kpi-val.green{color:var(--green)}
+.kpi-val.red{color:var(--red)}
+.kpi-val.teal{color:var(--teal2)}
+.kpi-val.amber{color:var(--amber)}
+.kpi-val.sm{font-size:16px}
+.kpi-lbl{font-size:9px;color:var(--text3);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-top:4px}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tbl{width:100%;border-collapse:collapse;font-size:12px;min-width:400px}
+.tbl th{
+  padding:8px 10px;font-size:10px;font-weight:700;text-transform:uppercase;
+  letter-spacing:0.4px;color:#90e0ef;background:var(--ink);
+  text-align:right;white-space:nowrap;
+}
+.tbl th:first-child{text-align:left}
+.tbl td{padding:9px 10px;text-align:right;border-bottom:1px solid #f0f0f0;vertical-align:middle;white-space:nowrap}
+.tbl td:first-child{text-align:left;font-weight:600;color:var(--ink);white-space:normal;word-break:break-word}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:nth-child(even){background:#fafafa}
+.tbl-foot td{font-weight:800!important;background:#f0f4ff!important;border-top:2px solid var(--ink)!important;font-size:12px}
+
+/* ── PILL ── */
+.pill{display:inline-block;border-radius:20px;padding:2px 8px;font-size:10px;font-weight:700}
+.pill.green{background:#dcfce7;color:#166534}
+.pill.red{background:#fee2e2;color:#991b1b}
+.pill.amber{background:#fef3c7;color:#92400e}
+.pill.blue{background:#dbeafe;color:#1e40af}
+
+/* ── BAR ── */
+.bar-wrap{padding:0 16px 14px}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.bar-lbl{font-size:11px;font-weight:600;color:var(--text);width:130px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;background:#f0f0f0;border-radius:20px;height:24px;overflow:hidden}
+.bar-fill{height:100%;border-radius:20px;display:flex;align-items:center;padding-left:8px;transition:width 0.5s ease}
+.bar-fill-val{font-size:10px;font-weight:800;color:#fff;white-space:nowrap}
+.bar-out-val{font-size:11px;font-weight:700;color:var(--ink);white-space:nowrap;width:70px;text-align:right}
+
+/* ── CANVAS ── */
+.chart-area{padding:14px;position:relative}
+.chart-legend{display:flex;gap:12px;padding:0 14px 10px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2);font-weight:600}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.chart-tooltip{
+  background:var(--ink);color:#fff;border-radius:10px;
+  padding:10px 14px;font-size:12px;margin-top:10px;
+  display:inline-block;min-width:160px;
+  box-shadow:0 4px 16px rgba(0,0,0,0.25);
+  animation:tfade 0.18s ease;
+}
+@keyframes tfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ── SEARCH ── */
+.search-bar{
+  display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);
+  align-items:center;flex-wrap:wrap;
+}
+.search-input{
+  flex:1;min-width:140px;font-size:12px;padding:7px 12px;
+  border:1.5px solid var(--border);border-radius:10px;outline:none;
+  font-family:var(--font);color:var(--text);
+}
+.search-input:focus{border-color:var(--teal)}
+.search-select{
+  font-size:11px;font-weight:700;border:1.5px solid var(--border);
+  border-radius:10px;padding:7px 8px;background:#fff;color:var(--ink);
+  cursor:pointer;font-family:var(--font);
+}
+
+/* ── DOWNLOAD BTN ── */
+.dl-btn{
+  background:#f0f0f0;color:#555;border:none;border-radius:8px;
+  padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;
+  font-family:var(--font);display:flex;align-items:center;gap:4px;
+  white-space:nowrap;transition:background 0.15s;
+}
+.dl-btn:hover{background:#e0e0e0}
+.dl-btn.primary{background:var(--ink);color:#fff}
+.dl-btn.primary:hover{background:var(--ink2)}
+
+/* ── FORMAT PICKER ── */
+.fmt-picker{position:relative;display:inline-block}
+.fmt-menu{
+  display:none;position:absolute;right:0;top:calc(100% + 4px);
+  background:#fff;border:1px solid var(--border);border-radius:12px;
+  padding:6px;z-index:50;min-width:120px;
+  box-shadow:0 8px 24px rgba(0,0,0,0.12);
+}
+.fmt-menu.open{display:block}
+.fmt-item{
+  display:block;width:100%;padding:7px 12px;font-size:12px;font-weight:600;
+  color:var(--text);background:none;border:none;cursor:pointer;
+  border-radius:8px;text-align:left;font-family:var(--font);
+}
+.fmt-item:hover{background:#f0f0f0}
+
+/* ── MARGIN BADGE ── */
+.margin-positive{color:var(--green);font-weight:700}
+.margin-negative{color:var(--red);font-weight:700}
+
+/* ── LOADING ── */
+.loading{text-align:center;padding:60px 20px;color:var(--text3);font-size:13px}
+.spinner{width:28px;height:28px;border:3px solid #eee;border-top-color:var(--teal);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty-row{text-align:center;padding:20px;color:var(--text3);font-size:12px}
+
+/* ── MOBILE ── */
+@media(max-width:480px){
+  .kpi-grid.four{grid-template-columns:repeat(2,1fr)}
+  .bar-lbl{width:100px}
+}
+@media print{
+  .dash-header,.tabs,.section-actions,.search-bar button,.fmt-picker,.sync-row{display:none!important}
+  .page{display:block!important}
+  .section-card{box-shadow:none;border:1px solid #ddd;page-break-inside:avoid}
+  canvas{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="dash-header">
+  <div class="header-top">
+    <div class="brand">
+      <div class="brand-icon">🐟</div>
+      <div>
+        <div class="brand-name">TruSea Fish</div>
+        <div class="brand-sub">Purchase · Sales · P&amp;L Dashboard</div>
+      </div>
+    </div>
+    <button class="sync-btn" onclick="loadAll()">⟳ Refresh</button>
+  </div>
+  <div class="sync-row">
+    <span class="sync-info" id="syncInfo">Loading data…</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('overview',this)">📊 Overview</button>
+  <button class="tab-btn" onclick="showTab('month',this)">📅 Month Wise</button>
+  <button class="tab-btn" onclick="showTab('fishwise',this)">🐟 Fish Wise</button>
+  <button class="tab-btn" onclick="showTab('purchase',this)">🛒 Purchase</button>
+  <button class="tab-btn" onclick="showTab('sales',this)">💰 Sales</button>
+</div>
+
+<!-- ═══ PAGE: OVERVIEW ═══ -->
+<div class="page active" id="page_overview">
+  <div id="overviewContent">
+    <div class="loading"><div class="spinner"></div>Fetching data…</div>
+  </div>
+</div>
+
+<!-- ═══ PAGE: MONTH WISE ═══ -->
+<div class="page" id="page_month">
+  <div id="monthContent">
+    <div class="loading"><div class="spinner"></div>Loading…</div>
+  </div>
+</div>
+
+<!-- ═══ PAGE: FISH WISE ═══ -->
+<div class="page" id="page_fishwise">
+  <div id="fishwiseContent">
+    <div class="loading"><div class="spinner"></div>Loading…</div>
+  </div>
+</div>
+
+<!-- ═══ PAGE: PURCHASE ═══ -->
+<div class="page" id="page_purchase">
+  <div id="purchaseContent">
+    <div class="loading"><div class="spinner"></div>Loading…</div>
+  </div>
+</div>
+
+<!-- ═══ PAGE: SALES ═══ -->
+<div class="page" id="page_sales">
+  <div id="salesContent">
+    <div class="loading"><div class="spinner"></div>Loading…</div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// CONFIG — update URLs before deploying
+// ═══════════════════════════════════════════════════
+const CONFIG = {
+  PURCHASE_API:  'https://script.google.com/macros/s/AKfycbzbLzWar6Zkk3Ym0o_v_0k2HDaxY8RusOl9lXs7zF1Kbuov0t3NAYOK5hKu-3cB0W0ykA/exec',
+  SALES_SHEET_ID:'1LdJAHcoYX8ruxVEKG5j-X1KyaZohOLfhyYaUBmsVoyI',
+  SALES_GID:     '1633140334',
+};
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let _purchaseRows = [];
+let _salesOrders  = [];
+let _activeTab    = 'overview';
+let _dataLoaded   = false;
+
+// ═══════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════
+const fmtMoney = n => '₹' + Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:0});
+const fmtNum   = n => Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const pct      = (a,b) => b ? ((a/b)*100).toFixed(1)+'%' : '—';
+
+function localDateKey(d) {
+  if (!d) return '';
+  const dt = d instanceof Date ? d : new Date(d);
+  if (isNaN(dt)) return '';
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+function monthKey(d) {
+  if (!d) return '';
+  const dt = d instanceof Date ? d : new Date(d);
+  if (isNaN(dt)) return '';
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`;
+}
+function monthLabel(key) {
+  if (!key) return '';
+  const [y,m] = key.split('-');
+  return new Date(+y, +m-1, 1).toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+}
+
+// ═══════════════════════════════════════════════════
+// FETCH PURCHASE DATA
+// ═══════════════════════════════════════════════════
+async function fetchPurchase() {
+  const res  = await fetch(CONFIG.PURCHASE_API + '?action=getReport');
+  const json = await res.json();
+  return (json.rows || []).map(r => ({
+    date:    parseDate(r.date),
+    product: String(r.product || '').trim(),
+    sku:     String(r.sku || '').trim(),
+    kg:      parseFloat(r.kg)    || 0,
+    perKg:   parseFloat(r.perKg) || 0,
+    total:   parseFloat(r.total) || 0,
+    session: r.session || '',
+  })).filter(r => r.product && r.kg > 0);
+}
+
+function parseDate(val) {
+  if (!val) return null;
+  if (val instanceof Date) return val;
+  // "16/7/2026" or "2026-07-16" or ISO
+  if (typeof val === 'string') {
+    if (val.includes('/')) {
+      const parts = val.split('/');
+      if (parts.length === 3) {
+        const [d,m,y] = parts;
+        return new Date(+y, +m-1, +d);
+      }
+    }
+    return new Date(val);
+  }
+  if (typeof val === 'number') return new Date(val);
+  return null;
+}
+
+// ═══════════════════════════════════════════════════
+// FETCH SALES DATA
+// ═══════════════════════════════════════════════════
+function fetchSales() {
+  return new Promise((resolve, reject) => {
+    const cb  = '__salesCB_' + Date.now();
+    const timer = setTimeout(() => { delete window[cb]; reject(new Error('Sales fetch timeout')); }, 15000);
+    window[cb] = data => {
+      clearTimeout(timer); delete window[cb];
+      try {
+        const labels = (data.table.cols||[]).map(c=>(c.label||'').trim());
+        const fi = name => {
+          let i = labels.findIndex(c=>c===name); if(i>=0) return i;
+          return labels.findIndex(c=>c.toLowerCase().includes(name.toLowerCase()));
+        };
+        const iTs    = fi('Timestamp');
+        const iTotal = fi('Order Total');
+        const iProd  = fi('Product');
+        const iPrice = fi('Price');
+        const iReport= fi('Product Report');
+
+        const v  = (r,i) => (i>=0&&r.c[i]&&r.c[i].v!=null)?String(r.c[i].v).trim():'';
+        const fv = (r,i) => (i>=0&&r.c[i])?(r.c[i].f||v(r,i)):'';
+
+        const parseTs = (r,i) => {
+          if(i<0||!r.c[i]||r.c[i].v==null) return null;
+          const raw=r.c[i].v;
+          if(typeof raw==='string'&&raw.startsWith('Date(')){
+            const p=raw.replace('Date(','').replace(')','').split(',');
+            return new Date(+p[0],+p[1],+p[2],+(p[3]||0),+(p[4]||0));
+          }
+          if(r.c[i].f){const d=new Date(r.c[i].f);if(!isNaN(d))return d;}
+          return null;
+        };
+        const parseTotal = s => { if(!s)return 0; const n=parseFloat(s.replace(/[^0-9.]/g,'')); return isNaN(n)?0:n; };
+
+        const orders = (data.table.rows||[]).map(r => ({
+          date:          parseTs(r,iTs),
+          total:         parseTotal(fv(r,iTotal)||v(r,iTotal)),
+          productRaw:    v(r,iProd),
+          priceRaw:      v(r,iPrice),
+          productReport: v(r,iReport),
+        })).filter(o => o.date && o.total > 0);
+
+        resolve(orders);
+      } catch(e) { reject(e); }
+    };
+    const s = document.createElement('script');
+    s.src = `https://docs.google.com/spreadsheets/d/${CONFIG.SALES_SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:${cb}&gid=${CONFIG.SALES_GID}&v=${Date.now()}`;
+    s.onerror = () => { clearTimeout(timer); reject(new Error('Sales script load failed')); };
+    document.head.appendChild(s);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// PARSE fish+price from sales (Col G + Col J)
+// ═══════════════════════════════════════════════════
+function parseSaleFishItems(productRaw, priceRaw) {
+  if (!productRaw) return [];
+  const fishSegs  = productRaw.split('|').map(s=>s.trim()).filter(Boolean);
+  const priceSegs = (priceRaw||'').split('|').map(s=>s.trim());
+  return fishSegs.map((seg,i) => {
+    const qtyMatch  = seg.match(/[×x](\d+)\s*$/i);
+    const qty       = qtyMatch ? parseInt(qtyMatch[1]) : 1;
+    const key       = seg.replace(/\s*[×x]\d+\s*$/i,'').trim();
+    // Extract base fish name (before –)
+    const fishName  = key.split(/\s*[–-]\s*/)[0].trim();
+    const pseg      = priceSegs[i]||'';
+    const bm        = pseg.match(/₹?([\d,]+)[×x](\d+)/i);
+    let unitPrice=0, totalPrice=0;
+    if (bm) {
+      unitPrice  = parseFloat(bm[1].replace(/,/g,''));
+      totalPrice = unitPrice * parseInt(bm[2]);
+      const addons = [...pseg.matchAll(/\+₹?([\d,]+)/g)];
+      addons.forEach(m => { totalPrice += parseFloat(m[1].replace(/,/g,'')); });
+    } else {
+      const nm = pseg.match(/([\d,]+)/);
+      if (nm) { unitPrice = parseFloat(nm[1].replace(/,/g,'')); totalPrice = unitPrice*qty; }
+    }
+    return { key, fishName, qty, unitPrice, totalPrice };
+  });
+}
+
+// ═══════════════════════════════════════════════════
+// AGGREGATE
+// ═══════════════════════════════════════════════════
+function aggregateByMonth(purchaseRows, salesOrders) {
+  const mp = {}, ms = {};
+  purchaseRows.forEach(r => {
+    const k = monthKey(r.date); if(!k) return;
+    if(!mp[k]) mp[k]={cost:0,kg:0,sessions:new Set()};
+    mp[k].cost += r.total;
+    mp[k].kg   += r.kg;
+    mp[k].sessions.add(r.session);
+  });
+  salesOrders.forEach(o => {
+    const k = monthKey(o.date); if(!k) return;
+    if(!ms[k]) ms[k]={revenue:0,orders:0};
+    ms[k].revenue += o.total;
+    ms[k].orders++;
+  });
+  const allKeys = [...new Set([...Object.keys(mp),...Object.keys(ms)])].sort();
+  return allKeys.map(k => ({
+    key:      k,
+    label:    monthLabel(k),
+    shortLabel: new Date(k+'-01').toLocaleDateString('en-IN',{month:'short',year:'2-digit'}),
+    cost:     mp[k]?.cost    || 0,
+    kg:       mp[k]?.kg      || 0,
+    sessions: mp[k]?.sessions.size || 0,
+    revenue:  ms[k]?.revenue || 0,
+    orders:   ms[k]?.orders  || 0,
+    profit:   (ms[k]?.revenue||0) - (mp[k]?.cost||0),
+    margin:   mp[k]?.cost > 0 ? (((ms[k]?.revenue||0) - mp[k].cost) / mp[k].cost * 100) : null,
+  }));
+}
+
+function aggregateByFish(purchaseRows, salesOrders) {
+  const map = {};
+
+  // Purchase side: group by product name
+  purchaseRows.forEach(r => {
+    const name = r.product.trim();
+    if(!map[name]) map[name]={name, purchaseKg:0, purchaseCost:0, saleQty:0, saleRevenue:0};
+    map[name].purchaseKg   += r.kg;
+    map[name].purchaseCost += r.total;
+  });
+
+  // Sales side: parse Col G fish items
+  salesOrders.forEach(o => {
+    const items = parseSaleFishItems(o.productRaw, o.priceRaw);
+    items.forEach(item => {
+      // Try to match purchase fish by partial name
+      const bestKey = findBestFishMatch(item.fishName, Object.keys(map));
+      const useKey  = bestKey || item.fishName;
+      if(!map[useKey]) map[useKey]={name:useKey, purchaseKg:0, purchaseCost:0, saleQty:0, saleRevenue:0};
+      map[useKey].saleQty     += item.qty;
+      map[useKey].saleRevenue += item.totalPrice;
+    });
+  });
+
+  return Object.values(map)
+    .map(f => ({
+      ...f,
+      avgPurchasePerKg: f.purchaseKg > 0 ? f.purchaseCost/f.purchaseKg : 0,
+      profit:  f.saleRevenue - f.purchaseCost,
+      margin:  f.purchaseCost > 0 ? ((f.saleRevenue-f.purchaseCost)/f.purchaseCost*100) : null,
+    }))
+    .filter(f => f.purchaseKg > 0 || f.saleRevenue > 0)
+    .sort((a,b) => b.saleRevenue - a.saleRevenue);
+}
+
+function findBestFishMatch(saleName, purchaseNames) {
+  const sn = saleName.toLowerCase();
+  let best='', bestLen=0;
+  purchaseNames.forEach(pn => {
+    const pnl = pn.toLowerCase();
+    if (sn.includes(pnl) || pnl.includes(sn)) {
+      if (pnl.length > bestLen) { best=pn; bestLen=pnl.length; }
+    }
+    // Check first word match
+    const pw = pnl.split(/[\s(]/)[0];
+    const sw = sn.split(/[\s(–-]/)[0];
+    if (pw && sw && (pw===sw || pw.includes(sw) || sw.includes(pw))) {
+      if (pnl.length > bestLen) { best=pn; bestLen=pnl.length; }
+    }
+  });
+  return best;
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER OVERVIEW
+// ═══════════════════════════════════════════════════
+function renderOverview() {
+  const el = document.getElementById('overviewContent');
+  if (!el) return;
+
+  const totalCost    = _purchaseRows.reduce((a,r)=>a+r.total,0);
+  const totalKg      = _purchaseRows.reduce((a,r)=>a+r.kg,0);
+  const totalRevenue = _salesOrders.reduce((a,o)=>a+o.total,0);
+  const totalProfit  = totalRevenue - totalCost;
+  const totalOrders  = _salesOrders.length;
+  const avgMargin    = totalCost > 0 ? ((totalProfit/totalCost)*100).toFixed(1) : '—';
+
+  // Purchase sessions
+  const sessions = new Set(_purchaseRows.map(r=>r.session)).size;
+
+  // Monthly data for mini chart
+  const months = aggregateByMonth(_purchaseRows, _salesOrders);
+
+  el.innerHTML = `
+    <!-- P&L Banner -->
+    <div style="background:linear-gradient(135deg,${totalProfit>=0?'#064e3b,#065f46':'#7f1d1d,#991b1b'});border-radius:20px;padding:20px 18px;margin-bottom:14px;color:#fff">
+      <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:rgba(255,255,255,0.5);margin-bottom:8px">Overall P&amp;L</div>
+      <div style="font-size:32px;font-weight:900;letter-spacing:-1px;line-height:1;color:${totalProfit>=0?'#6ee7b7':'#fca5a5'}">${fmtMoney(Math.abs(totalProfit))}</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.6);margin-top:4px">${totalProfit>=0?'Net Profit':'Net Loss'} &nbsp;·&nbsp; Margin ${totalProfit>=0?'+':'−'}${Math.abs(+avgMargin||0)}%</div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="section-card" style="margin-bottom:14px">
+      <div class="kpi-grid four">
+        <div class="kpi-cell">
+          <div class="kpi-val sm red">${fmtMoney(totalCost)}</div>
+          <div class="kpi-lbl">Total Purchase</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val sm teal">${fmtMoney(totalRevenue)}</div>
+          <div class="kpi-lbl">Total Sales</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val">${fmtNum(totalKg)}</div>
+          <div class="kpi-lbl">kg Purchased</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val">${totalOrders}</div>
+          <div class="kpi-lbl">Sales Orders</div>
+        </div>
+      </div>
+      <div class="kpi-grid four" style="border-top:1px solid var(--border)">
+        <div class="kpi-cell">
+          <div class="kpi-val">${sessions}</div>
+          <div class="kpi-lbl">Buy Sessions</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val sm">${totalKg>0?fmtMoney(Math.round(totalCost/totalKg)):'-'}</div>
+          <div class="kpi-lbl">Avg Cost/kg</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val sm">${totalOrders>0?fmtMoney(Math.round(totalRevenue/totalOrders)):'-'}</div>
+          <div class="kpi-lbl">Avg Sale/Order</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val ${totalProfit>=0?'green':'red'} sm">${totalProfit>=0?'+':'−'}${Math.abs(+avgMargin||0)}%</div>
+          <div class="kpi-lbl">Margin %</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Month-wise revenue vs cost bars -->
+    <div class="section-card">
+      <div class="section-head">
+        <div>
+          <div class="section-title">📊 Month Wise — Revenue vs Cost</div>
+          <div class="section-sub">All months at a glance</div>
+        </div>
+        ${dlBtn('overviewMonthSection','Overview')}
+      </div>
+      <div id="overviewMonthSection">
+        ${months.length === 0 ? '<div class="empty-row">No data</div>' : `
+        <div class="bar-wrap" style="padding:14px 16px">
+          ${months.map(m => {
+            const maxVal = Math.max(...months.map(x=>Math.max(x.cost,x.revenue)),1);
+            const costPct = Math.round((m.cost/maxVal)*100);
+            const revPct  = Math.round((m.revenue/maxVal)*100);
+            return `
+            <div style="margin-bottom:14px">
+              <div style="font-size:11px;font-weight:700;color:var(--ink);margin-bottom:4px">${m.label}</div>
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+                <div style="font-size:9px;color:var(--text3);width:52px">Cost</div>
+                <div class="bar-track"><div class="bar-fill" style="width:${costPct}%;background:linear-gradient(90deg,#ef4444,#dc2626)">
+                  ${costPct>18?`<span class="bar-fill-val">${fmtMoney(m.cost)}</span>`:''}
+                </div></div>
+                ${costPct<=18?`<div style="font-size:11px;font-weight:700;color:#ef4444">${fmtMoney(m.cost)}</div>`:''}
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <div style="font-size:9px;color:var(--text3);width:52px">Revenue</div>
+                <div class="bar-track"><div class="bar-fill" style="width:${revPct}%;background:linear-gradient(90deg,#22c55e,#16a34a)">
+                  ${revPct>18?`<span class="bar-fill-val">${fmtMoney(m.revenue)}</span>`:''}
+                </div></div>
+                ${revPct<=18?`<div style="font-size:11px;font-weight:700;color:#22c55e">${fmtMoney(m.revenue)}</div>`:''}
+              </div>
+              <div style="display:flex;justify-content:flex-end;margin-top:3px">
+                <span class="pill ${m.profit>=0?'green':'red'}">${m.profit>=0?'+'+''}${fmtMoney(m.profit)} profit</span>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`}
+      </div>
+    </div>
+
+    <!-- Line graph -->
+    <div class="section-card">
+      <div class="section-head">
+        <div>
+          <div class="section-title">📈 Trend — Revenue &amp; Cost</div>
+          <div class="section-sub">Monthly trend · click any point for details</div>
+        </div>
+        ${dlBtn('trendGraphSection','Trend Graph')}
+      </div>
+      <div id="trendGraphSection">
+        <div class="chart-legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div>Revenue</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>Purchase Cost</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--teal2)"></div>Profit</div>
+        </div>
+        <div class="chart-area">
+          <canvas id="trendCanvas" height="200" style="width:100%;cursor:pointer"></canvas>
+          <div id="trendTooltip" class="chart-tooltip" style="display:none"></div>
+          <div id="trendDetail" style="display:none;margin-top:10px;background:#f7f9ff;border-radius:12px;border:1px solid #e0e8ff;overflow:hidden">
+            <div style="background:var(--ink);padding:8px 14px;display:flex;justify-content:space-between;align-items:center">
+              <span id="trendDetailTitle" style="font-size:12px;font-weight:800;color:#90e0ef"></span>
+              <button onclick="document.getElementById('trendDetail').style.display='none'" style="background:none;border:none;color:rgba(255,255,255,0.4);cursor:pointer;font-size:16px">✕</button>
+            </div>
+            <div id="trendDetailBody" style="padding:12px 14px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Draw trend graph
+  setTimeout(() => drawTrendGraph(months), 80);
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER MONTH WISE
+// ═══════════════════════════════════════════════════
+function renderMonthWise() {
+  const el = document.getElementById('monthContent');
+  if (!el) return;
+
+  const months = aggregateByMonth(_purchaseRows, _salesOrders);
+  if (!months.length) { el.innerHTML = '<div class="empty-row">No data</div>'; return; }
+
+  // Month chip selector
+  const chips = months.map((m,i) =>
+    `<button class="tab-btn ${i===months.length-1?'active':''}" id="mchip_${i}" onclick="showMonthDetail(${i})"
+      style="border-bottom-color:${i===months.length-1?'var(--teal)':'transparent'}">${m.shortLabel}</button>`
+  ).join('');
+
+  el.innerHTML = `
+    <div style="background:#fff;border-radius:16px;border:1px solid var(--border);overflow:hidden;margin-bottom:14px">
+      <div class="tabs" style="padding:0 12px 0">
+        ${chips}
+      </div>
+      <div id="monthDetailPanel"></div>
+    </div>
+  `;
+
+  window._monthsData = months;
+  showMonthDetail(months.length-1);
+}
+
+function showMonthDetail(idx) {
+  document.querySelectorAll('[id^="mchip_"]').forEach((el,i) => {
+    el.classList.toggle('active', i===idx);
+    el.style.borderBottomColor = i===idx ? 'var(--teal)' : 'transparent';
+  });
+  const m   = (window._monthsData||[])[idx];
+  const el  = document.getElementById('monthDetailPanel');
+  if (!m || !el) return;
+
+  // Get month orders
+  const mPurchase = _purchaseRows.filter(r => monthKey(r.date)===m.key);
+  const mSales    = _salesOrders.filter(o  => monthKey(o.date)===m.key);
+
+  // Fish breakdown for this month
+  const mFish = aggregateByFish(mPurchase, mSales);
+
+  el.innerHTML = `
+    <div style="padding:14px">
+      <div style="font-size:16px;font-weight:800;color:var(--ink);margin-bottom:12px">${m.label}</div>
+
+      <!-- KPI row -->
+      <div class="kpi-grid four" style="border-radius:12px;border:1px solid var(--border);overflow:hidden;margin-bottom:12px">
+        <div class="kpi-cell">
+          <div class="kpi-val sm red">${fmtMoney(m.cost)}</div>
+          <div class="kpi-lbl">Purchase Cost</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val sm teal">${fmtMoney(m.revenue)}</div>
+          <div class="kpi-lbl">Sales Revenue</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val sm ${m.profit>=0?'green':'red'}">${fmtMoney(m.profit)}</div>
+          <div class="kpi-lbl">Net ${m.profit>=0?'Profit':'Loss'}</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val ${m.margin>=0?'green':'red'} sm">${m.margin!==null?m.margin.toFixed(1)+'%':'—'}</div>
+          <div class="kpi-lbl">Margin</div>
+        </div>
+      </div>
+
+      <!-- Fish breakdown table -->
+      <div class="section-card" id="monthFishSection_${idx}">
+        <div class="section-head">
+          <div><div class="section-title">🐟 Fish Breakdown — ${m.shortLabel}</div></div>
+          ${dlBtn('monthFishSection_'+idx, m.label+' Fish')}
+        </div>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead><tr>
+              <th>Fish / Product</th>
+              <th>Bought (kg)</th>
+              <th>Cost/kg</th>
+              <th>Total Cost</th>
+              <th>Sale Qty</th>
+              <th>Sale Revenue</th>
+              <th>Profit</th>
+              <th>Margin</th>
+            </tr></thead>
+            <tbody>
+              ${mFish.length===0?`<tr><td colspan="8" class="empty-row">No fish data this month</td></tr>`:
+                mFish.map(f=>`<tr>
+                  <td>${f.name}</td>
+                  <td>${fmtNum(f.purchaseKg)} kg</td>
+                  <td>${f.avgPurchasePerKg>0?fmtMoney(Math.round(f.avgPurchasePerKg)):'-'}</td>
+                  <td>${fmtMoney(f.purchaseCost)}</td>
+                  <td>${f.saleQty}</td>
+                  <td>${fmtMoney(f.saleRevenue)}</td>
+                  <td class="${f.profit>=0?'margin-positive':'margin-negative'}">${fmtMoney(f.profit)}</td>
+                  <td class="${f.margin>=0?'margin-positive':'margin-negative'}">${f.margin!==null?f.margin.toFixed(1)+'%':'—'}</td>
+                </tr>`).join('')}
+            </tbody>
+            ${mFish.length>0?`<tfoot class="tbl-foot"><tr>
+              <td>Total</td>
+              <td>${fmtNum(m.kg)} kg</td><td>—</td>
+              <td>${fmtMoney(m.cost)}</td><td>—</td>
+              <td>${fmtMoney(m.revenue)}</td>
+              <td class="${m.profit>=0?'margin-positive':'margin-negative'}">${fmtMoney(m.profit)}</td>
+              <td class="${m.profit>=0?'margin-positive':'margin-negative'}">${m.margin!==null?m.margin.toFixed(1)+'%':'—'}</td>
+            </tr></tfoot>`:''}
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER FISH WISE
+// ═══════════════════════════════════════════════════
+function renderFishWise() {
+  const el = document.getElementById('fishwiseContent');
+  if (!el) return;
+
+  const fish = aggregateByFish(_purchaseRows, _salesOrders);
+
+  el.innerHTML = `
+    <div class="section-card" id="fishWiseSection">
+      <div class="section-head">
+        <div>
+          <div class="section-title">🐟 Fish Wise — Purchase vs Sales</div>
+          <div class="section-sub">${fish.length} products · sorted by revenue</div>
+        </div>
+        ${dlBtn('fishWiseSection','Fish Wise Report')}
+      </div>
+      <div class="search-bar">
+        <input type="text" class="search-input" id="fishWiseSearch" placeholder="🔍 Search fish…" oninput="filterFishWise()">
+        <select class="search-select" id="fishWiseSort" onchange="filterFishWise()">
+          <option value="revenue">High Revenue</option>
+          <option value="profit">High Profit</option>
+          <option value="margin">High Margin</option>
+          <option value="cost">High Cost</option>
+        </select>
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl" style="min-width:700px">
+          <thead><tr>
+            <th>Fish / Product</th>
+            <th>Bought kg</th>
+            <th>Avg Cost/kg</th>
+            <th>Total Cost</th>
+            <th>Sale Qty</th>
+            <th>Sale Revenue</th>
+            <th>Profit</th>
+            <th>Margin</th>
+          </tr></thead>
+          <tbody id="fishWiseTbody">
+            ${renderFishWiseRows(fish)}
+          </tbody>
+          <tfoot class="tbl-foot">
+            <tr id="fishWiseTfoot">
+              ${fishWiseTotalRow(fish)}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  `;
+  window._fishWiseData = fish;
+}
+
+function renderFishWiseRows(fish) {
+  if (!fish.length) return '<tr><td colspan="8" class="empty-row">No fish data</td></tr>';
+  return fish.map(f => `
+    <tr data-name="${f.name.toLowerCase()}" data-revenue="${f.saleRevenue}" data-profit="${f.profit}" data-margin="${f.margin||0}" data-cost="${f.purchaseCost}">
+      <td>${f.name}</td>
+      <td>${fmtNum(f.purchaseKg)} kg</td>
+      <td>${f.avgPurchasePerKg>0?fmtMoney(Math.round(f.avgPurchasePerKg)):'-'}</td>
+      <td>${fmtMoney(f.purchaseCost)}</td>
+      <td>${f.saleQty}</td>
+      <td>${fmtMoney(f.saleRevenue)}</td>
+      <td class="${f.profit>=0?'margin-positive':'margin-negative'}">${fmtMoney(f.profit)}</td>
+      <td class="${f.margin!==null?(f.margin>=0?'margin-positive':'margin-negative'):''}">
+        ${f.margin!==null?f.margin.toFixed(1)+'%':'—'}
+      </td>
+    </tr>`).join('');
+}
+
+function fishWiseTotalRow(fish) {
+  const tc = fish.reduce((a,f)=>a+f.purchaseCost,0);
+  const tr = fish.reduce((a,f)=>a+f.saleRevenue,0);
+  const tp = tr-tc;
+  return `<td>Total (${fish.length})</td><td>—</td><td>—</td><td>${fmtMoney(tc)}</td><td>—</td><td>${fmtMoney(tr)}</td>
+    <td class="${tp>=0?'margin-positive':'margin-negative'}">${fmtMoney(tp)}</td>
+    <td class="${tp>=0?'margin-positive':'margin-negative'}">${tc>0?((tp/tc)*100).toFixed(1)+'%':'—'}</td>`;
+}
+
+function filterFishWise() {
+  const q    = (document.getElementById('fishWiseSearch')?.value||'').toLowerCase();
+  const sort = document.getElementById('fishWiseSort')?.value||'revenue';
+  let fish   = [...(window._fishWiseData||[])];
+  if (q) fish = fish.filter(f=>f.name.toLowerCase().includes(q));
+  if (sort==='profit')  fish.sort((a,b)=>b.profit-a.profit);
+  else if (sort==='margin') fish.sort((a,b)=>(b.margin||0)-(a.margin||0));
+  else if (sort==='cost')   fish.sort((a,b)=>b.purchaseCost-a.purchaseCost);
+  else fish.sort((a,b)=>b.saleRevenue-a.saleRevenue);
+  const tb = document.getElementById('fishWiseTbody');
+  const tf = document.getElementById('fishWiseTfoot');
+  if (tb) tb.innerHTML = renderFishWiseRows(fish);
+  if (tf) tf.innerHTML = fishWiseTotalRow(fish);
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER PURCHASE
+// ═══════════════════════════════════════════════════
+function renderPurchase() {
+  const el = document.getElementById('purchaseContent');
+  if (!el) return;
+
+  // Group by session
+  const sessionMap = {};
+  _purchaseRows.forEach(r => {
+    if(!sessionMap[r.session]) sessionMap[r.session]={session:r.session, date:r.date, rows:[]};
+    sessionMap[r.session].rows.push(r);
+  });
+  const sessions = Object.values(sessionMap).sort((a,b)=>{
+    const da=a.date?new Date(a.date):0, db=b.date?new Date(b.date):0;
+    return db-da;
+  });
+
+  const allRows = _purchaseRows.slice().sort((a,b)=>new Date(b.date)-new Date(a.date));
+
+  el.innerHTML = `
+    <!-- Summary -->
+    <div class="section-card" id="purchaseSummarySection">
+      <div class="section-head">
+        <div><div class="section-title">🛒 Purchase Summary</div></div>
+        ${dlBtn('purchaseSummarySection','Purchase Summary')}
+      </div>
+      <div class="kpi-grid four">
+        <div class="kpi-cell">
+          <div class="kpi-val red sm">${fmtMoney(_purchaseRows.reduce((a,r)=>a+r.total,0))}</div>
+          <div class="kpi-lbl">Total Cost</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val">${fmtNum(_purchaseRows.reduce((a,r)=>a+r.kg,0))} kg</div>
+          <div class="kpi-lbl">Total Kg</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val">${sessions.length}</div>
+          <div class="kpi-lbl">Sessions</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val">${new Set(_purchaseRows.map(r=>r.product)).size}</div>
+          <div class="kpi-lbl">Products</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- All purchase rows -->
+    <div class="section-card" id="purchaseTableSection">
+      <div class="section-head">
+        <div><div class="section-title">📋 All Purchase Records</div><div class="section-sub">${allRows.length} entries</div></div>
+        ${dlBtn('purchaseTableSection','Purchase Records')}
+      </div>
+      <div class="search-bar">
+        <input type="text" class="search-input" id="purchaseSearch" placeholder="🔍 Search product…" oninput="filterPurchaseTable()">
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl" style="min-width:500px">
+          <thead><tr>
+            <th>Date</th><th>Product</th><th>SKU</th><th>Qty (kg)</th><th>Rate/kg</th><th>Total</th>
+          </tr></thead>
+          <tbody id="purchaseTbody">
+            ${renderPurchaseRows(allRows)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  window._allPurchaseRows = allRows;
+}
+
+function renderPurchaseRows(rows) {
+  if(!rows.length) return '<tr><td colspan="6" class="empty-row">No purchase data</td></tr>';
+  return rows.map(r=>`<tr data-prod="${(r.product||'').toLowerCase()}">
+    <td>${r.date?r.date.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'-'}</td>
+    <td>${r.product}</td>
+    <td style="color:var(--text2);font-size:11px">${r.sku||'-'}</td>
+    <td>${fmtNum(r.kg)}</td>
+    <td>${fmtMoney(r.perKg)}</td>
+    <td>${fmtMoney(r.total)}</td>
+  </tr>`).join('');
+}
+
+function filterPurchaseTable() {
+  const q  = (document.getElementById('purchaseSearch')?.value||'').toLowerCase();
+  const tb = document.getElementById('purchaseTbody');
+  if (!tb) return;
+  const rows = (window._allPurchaseRows||[]).filter(r=>!q||r.product.toLowerCase().includes(q));
+  tb.innerHTML = renderPurchaseRows(rows);
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER SALES
+// ═══════════════════════════════════════════════════
+function renderSales() {
+  const el = document.getElementById('salesContent');
+  if (!el) return;
+
+  const sorted = _salesOrders.slice().sort((a,b)=>new Date(b.date)-new Date(a.date));
+
+  el.innerHTML = `
+    <div class="section-card" id="salesSummarySection">
+      <div class="section-head">
+        <div><div class="section-title">💰 Sales Summary</div></div>
+        ${dlBtn('salesSummarySection','Sales Summary')}
+      </div>
+      <div class="kpi-grid four">
+        <div class="kpi-cell">
+          <div class="kpi-val teal sm">${fmtMoney(_salesOrders.reduce((a,o)=>a+o.total,0))}</div>
+          <div class="kpi-lbl">Total Revenue</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val">${_salesOrders.length}</div>
+          <div class="kpi-lbl">Total Orders</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val">${_salesOrders.length?fmtMoney(Math.round(_salesOrders.reduce((a,o)=>a+o.total,0)/_salesOrders.length)):'-'}</div>
+          <div class="kpi-lbl">Avg/Order</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-val">${new Set(_salesOrders.map(o=>monthKey(o.date))).size}</div>
+          <div class="kpi-lbl">Months</div>
+        </div>
+      </div>
+    </div>
+    <div class="section-card" id="salesTableSection">
+      <div class="section-head">
+        <div><div class="section-title">📋 Sales Orders</div><div class="section-sub">${sorted.length} orders</div></div>
+        ${dlBtn('salesTableSection','Sales Orders')}
+      </div>
+      <div class="tbl-wrap">
+        <table class="tbl" style="min-width:400px">
+          <thead><tr>
+            <th>Date</th><th>Order Total</th>
+          </tr></thead>
+          <tbody>
+            ${sorted.length===0?'<tr><td colspan="2" class="empty-row">No sales data</td></tr>':
+              sorted.map(o=>`<tr>
+                <td>${o.date?o.date.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'-'}</td>
+                <td>${fmtMoney(o.total)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════
+// TREND GRAPH
+// ═══════════════════════════════════════════════════
+function drawTrendGraph(months) {
+  const canvas = document.getElementById('trendCanvas');
+  if (!canvas || !months.length) return;
+
+  const dpr = window.devicePixelRatio||1;
+  const W   = canvas.parentElement.clientWidth - 28;
+  const H   = 200;
+  canvas.width  = W*dpr; canvas.height = H*dpr;
+  canvas.style.width = W+'px'; canvas.style.height = H+'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+
+  const PAD  = {top:20,right:16,bottom:36,left:60};
+  const cW   = W-PAD.left-PAD.right;
+  const cH   = H-PAD.top-PAD.bottom;
+  const maxV = Math.max(...months.flatMap(m=>[m.cost,m.revenue]),1);
+  const stepX = cW/Math.max(months.length-1,1);
+
+  // Grid
+  ctx.strokeStyle='#f0f0f0'; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=PAD.top+cH-(i/4)*cH;
+    ctx.beginPath(); ctx.moveTo(PAD.left,y); ctx.lineTo(PAD.left+cW,y); ctx.stroke();
+    const v=Math.round((i/4)*maxV);
+    ctx.fillStyle='#aaa'; ctx.font='9px sans-serif'; ctx.textAlign='right';
+    ctx.fillText(v>=1000?'₹'+(v/1000).toFixed(0)+'k':v,PAD.left-4,y+3);
+  }
+
+  // X labels
+  ctx.fillStyle='#888'; ctx.font='9px sans-serif'; ctx.textAlign='center';
+  months.forEach((m,i)=>ctx.fillText(m.shortLabel,PAD.left+i*stepX,H-PAD.bottom+14));
+
+  function drawLine(data,color){
+    const pts=data.map((v,i)=>({x:PAD.left+i*stepX,y:PAD.top+cH-(v/maxV)*cH,v}));
+    const grad=ctx.createLinearGradient(0,PAD.top,0,PAD.top+cH);
+    grad.addColorStop(0,color+'33'); grad.addColorStop(1,color+'00');
+    ctx.beginPath(); ctx.moveTo(pts[0].x,PAD.top+cH);
+    pts.forEach(p=>ctx.lineTo(p.x,p.y));
+    ctx.lineTo(pts[pts.length-1].x,PAD.top+cH);
+    ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+    ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.lineJoin='round';
+    pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)); ctx.stroke();
+    pts.forEach(p=>{
+      ctx.beginPath(); ctx.arc(p.x,p.y,4,0,Math.PI*2);
+      ctx.fillStyle='#fff'; ctx.fill();
+      ctx.strokeStyle=color; ctx.lineWidth=2; ctx.stroke();
+    });
+    return pts;
+  }
+
+  const revPts  = drawLine(months.map(m=>m.revenue),'#22c55e');
+  const costPts = drawLine(months.map(m=>m.cost),'#ef4444');
+
+  canvas._revPts=revPts; canvas._costPts=costPts; canvas._months=months;
+
+  if(canvas._clickHandler) canvas.removeEventListener('click',canvas._clickHandler);
+  canvas._clickHandler=function(e){
+    const rect=canvas.getBoundingClientRect();
+    const mx=e.clientX-rect.left;
+    let nearest=0,minDist=Infinity;
+    revPts.forEach((p,i)=>{const d=Math.abs(p.x-mx);if(d<minDist){minDist=d;nearest=i;}});
+    const m=months[nearest];
+    const tip=document.getElementById('trendTooltip');
+    const det=document.getElementById('trendDetail');
+    const dtTitle=document.getElementById('trendDetailTitle');
+    const dtBody=document.getElementById('trendDetailBody');
+    if(tip){
+      tip.style.display='block';
+      tip.innerHTML=`<span style="font-weight:800">${m.label}</span>
+        &nbsp;Rev: <span style="color:#6ee7b7">${fmtMoney(m.revenue)}</span>
+        &nbsp;Cost: <span style="color:#fca5a5">${fmtMoney(m.cost)}</span>
+        &nbsp;P: <span style="color:${m.profit>=0?'#6ee7b7':'#fca5a5'}">${fmtMoney(m.profit)}</span>`;
+    }
+    if(det&&dtBody){
+      det.style.display='block';
+      if(dtTitle) dtTitle.textContent=m.label+' — Details';
+      dtBody.innerHTML=`
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">
+          ${[['Cost',fmtMoney(m.cost),'#ef4444'],['Revenue',fmtMoney(m.revenue),'#22c55e'],['Profit',fmtMoney(m.profit),m.profit>=0?'#22c55e':'#ef4444']].map(([l,v,c])=>`
+            <div style="text-align:center;background:#fff;border-radius:10px;padding:10px;border:1px solid #e8e8e8">
+              <div style="font-size:14px;font-weight:900;color:${c}">${v}</div>
+              <div style="font-size:9px;color:#888;font-weight:700;text-transform:uppercase;margin-top:2px">${l}</div>
+            </div>`).join('')}
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <span class="pill blue">${m.orders} orders</span>
+          <span class="pill amber">${fmtNum(m.kg)} kg purchased</span>
+          <span class="pill ${m.profit>=0?'green':'red'}">${m.margin!==null?m.margin.toFixed(1)+'%':'—'} margin</span>
+        </div>`;
+    }
+    // Highlight dot
+    drawLine(months.map(x=>x.revenue),'#22c55e');
+    drawLine(months.map(x=>x.cost),'#ef4444');
+    ctx.beginPath(); ctx.arc(revPts[nearest].x,revPts[nearest].y,7,0,Math.PI*2);
+    ctx.fillStyle='#22c55e'; ctx.fill();
+    ctx.beginPath(); ctx.arc(costPts[nearest].x,costPts[nearest].y,7,0,Math.PI*2);
+    ctx.fillStyle='#ef4444'; ctx.fill();
+  };
+  canvas.addEventListener('click',canvas._clickHandler);
+}
+
+// ═══════════════════════════════════════════════════
+// DOWNLOAD HELPERS
+// ═══════════════════════════════════════════════════
+function dlBtn(sectionId, title) {
+  return `<div class="fmt-picker" id="fmt_${sectionId}">
+    <button class="dl-btn" onclick="toggleFmt('fmt_${sectionId}')">⬇️ Download ▾</button>
+    <div class="fmt-menu" id="fmenu_${sectionId}">
+      <button class="fmt-item" onclick="dlPDF('${sectionId}','${title}')">📄 PDF</button>
+      <button class="fmt-item" onclick="dlPNG('${sectionId}','${title}')">🖼️ PNG</button>
+      <button class="fmt-item" onclick="dlExcel('${sectionId}','${title}')">📊 Excel</button>
+    </div>
+  </div>`;
+}
+
+function toggleFmt(fmtId) {
+  document.querySelectorAll('.fmt-menu').forEach(m => {
+    if(m.id !== 'fmenu_'+fmtId.replace('fmt_','')) m.classList.remove('open');
+  });
+  const menu = document.querySelector('#'+fmtId+' .fmt-menu');
+  if(menu) menu.classList.toggle('open');
+}
+
+// Close menus on outside click
+document.addEventListener('click', e => {
+  if(!e.target.closest('.fmt-picker')) {
+    document.querySelectorAll('.fmt-menu').forEach(m=>m.classList.remove('open'));
+  }
+});
+
+function dlPDF(sectionId, title) {
+  const section=document.getElementById(sectionId);
+  if(!section) return;
+  const win=window.open('','_blank');
+  win.document.write(`<!DOCTYPE html><html><head>
+    <title>TruSea — ${title}</title>
+    <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:12px;color:#1e293b;padding:20px}
+    h2{font-size:16px;font-weight:800;margin-bottom:4px}.sub{font-size:11px;color:#888;margin-bottom:16px}
+    table{width:100%;border-collapse:collapse;margin-bottom:16px}
+    th{font-size:10px;font-weight:700;text-transform:uppercase;color:#fff;background:#0d1b2a;padding:7px 10px;text-align:right}
+    th:first-child{text-align:left}td{padding:8px 10px;border-bottom:1px solid #f0f0f0;text-align:right;font-size:11px}
+    td:first-child{text-align:left;font-weight:600}button,.fmt-picker,.dl-btn,.section-actions{display:none!important}
+    canvas{display:none!important}@page{margin:12mm}</style>
+  </head><body>
+    <h2>TruSea Fish — ${title}</h2>
+    <div class="sub">Generated: ${new Date().toLocaleString('en-IN')}</div>
+    ${section.innerHTML}
+  </body></html>`);
+  win.document.close();
+  setTimeout(()=>{win.print();win.close();},600);
+}
+
+function dlPNG(sectionId, title) {
+  import('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js').catch(()=>{}).then(()=>{
+    const el=document.getElementById(sectionId);
+    if(!el||!window.html2canvas){alert('PNG download not available in this browser');return;}
+    window.html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#fff'}).then(canvas=>{
+      const a=document.createElement('a');
+      a.download=title.replace(/\s+/g,'_')+'.png';
+      a.href=canvas.toDataURL('image/png');
+      a.click();
+    });
+  });
+}
+
+function dlExcel(sectionId, title) {
+  const section=document.getElementById(sectionId);
+  if(!section) return;
+  const tables=section.querySelectorAll('table');
+  if(!tables.length){alert('No table found in this section');return;}
+
+  let csv='';
+  tables.forEach(table=>{
+    table.querySelectorAll('tr').forEach(row=>{
+      const cells=[...row.querySelectorAll('th,td')].map(c=>'"'+c.innerText.replace(/"/g,'""').trim()+'"');
+      csv+=cells.join(',')+'\n';
+    });
+    csv+='\n';
+  });
+
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.download=title.replace(/\s+/g,'_')+'.csv';
+  a.href=URL.createObjectURL(blob);
+  a.click();
+}
+
+// ═══════════════════════════════════════════════════
+// DEMO DATA (when API not configured)
+// ═══════════════════════════════════════════════════
+function generateDemoPurchase() {
+  const fish = [
+    {product:'Seer Fish - Vanjaram (வஞ்சரம்)',sku:'TS-VAJ',perKg:850},
+    {product:'Baracuda - Seela (சீலா)',sku:'TS-SEE',perKg:500},
+    {product:'Mackerel - Kanangathai',sku:'TS-MAC',perKg:260},
+    {product:'White Prawns - Vella Yera',sku:'TS-WPR',perKg:620},
+    {product:'Tiger Prawns - Vari Iral',sku:'TS-TGR',perKg:760},
+    {product:'Emperor - Villai Meen',sku:'TS-EMP',perKg:490},
+    {product:'Sardines - Mathi',sku:'TS-MAT',perKg:180},
+    {product:'Squid - Kanava',sku:'TS-KAN',perKg:570},
+  ];
+  const rows=[];
+  const months=['2026-03','2026-04','2026-05','2026-06','2026-07'];
+  months.forEach((ym,mi)=>{
+    const [y,m]=ym.split('-');
+    for(let s=1;s<=3;s++){
+      const day=Math.min(28,5+s*7);
+      const date=new Date(+y,+m-1,day);
+      fish.slice(0,5+mi).forEach(f=>{
+        const kg=parseFloat((Math.random()*8+1).toFixed(2));
+        const perKg=Math.round(f.perKg*(0.85+Math.random()*0.3));
+        rows.push({date,product:f.product,sku:f.sku,kg,perKg,total:Math.round(kg*perKg),session:`PUR_${ym}-${String(day).padStart(2,'0')}_${s}`});
+      });
+    }
+  });
+  return rows;
+}
+
+// ═══════════════════════════════════════════════════
+// TAB & INIT
+// ═══════════════════════════════════════════════════
+function showTab(tab, btn) {
+  _activeTab=tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pg=document.getElementById('page_'+tab);
+  if(pg) pg.classList.add('active');
+
+  if(!_dataLoaded) return;
+  if(tab==='overview')  renderOverview();
+  if(tab==='month')     renderMonthWise();
+  if(tab==='fishwise')  renderFishWise();
+  if(tab==='purchase')  renderPurchase();
+  if(tab==='sales')     renderSales();
+}
+
+async function loadAll() {
+  document.getElementById('syncInfo').textContent='Syncing…';
+  document.querySelectorAll('.page').forEach(p=>{
+    p.innerHTML='<div class="loading"><div class="spinner"></div>Loading…</div>';
+  });
+  // Re-set active page
+  document.getElementById('page_overview').classList.add('active');
+  try {
+    const [purchase, sales] = await Promise.all([fetchPurchase(), fetchSales()]);
+    _purchaseRows = purchase;
+    _salesOrders  = sales;
+    _dataLoaded   = true;
+    document.getElementById('syncInfo').textContent=
+      `✓ Synced · ${_purchaseRows.length} purchase entries · ${_salesOrders.length} sales orders · ${new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}`;
+    renderOverview();
+    // Pre-render other tabs
+    renderMonthWise(); renderFishWise(); renderPurchase(); renderSales();
+    // Re-activate correct tab
+    showTab(_activeTab, null);
+  } catch(err) {
+    document.getElementById('syncInfo').textContent='⚠ Error: '+err.message;
+    document.getElementById('page_overview').innerHTML=
+      `<div class="loading">⚠ ${err.message}<br><br>Check that sheets are shared as "Anyone with the link → Viewer"</div>`;
+  }
+}
+
+loadAll();
+</script>
+</body>
+</html>
