@@ -500,10 +500,14 @@ function findBestFishMatch(saleName, purchaseNames) {
     if (sn.includes(pnl) || pnl.includes(sn)) {
       if (pnl.length > bestLen) { best=pn; bestLen=pnl.length; }
     }
-    // Check first word match
-    const pw = pnl.split(/[\s(]/)[0];
-    const sw = sn.split(/[\s(–-]/)[0];
-    if (pw && sw && (pw===sw || pw.includes(sw) || sw.includes(pw))) {
+    // Check base-name match: everything up to and including the closing
+    // parenthesis, e.g. "black pomfret (karuppu vavval)". Falls back to the
+    // first word only if there's no parenthesis. This avoids merging two
+    // different fish that merely start with the same first word (e.g.
+    // "Black Pomfret" vs some other "Black ..." item).
+    const pClose = pnl.indexOf(')');
+    const pBase  = pClose >= 0 ? pnl.slice(0, pClose+1) : pnl.split(/[\s(]/)[0];
+    if (pBase && sn.startsWith(pBase)) {
       if (pnl.length > bestLen) { best=pn; bestLen=pnl.length; }
     }
   });
