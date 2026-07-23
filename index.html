@@ -398,6 +398,17 @@ function fetchSales() {
 // ═══════════════════════════════════════════════════
 // PARSE fish+price from sales (Col G + Col J)
 // ═══════════════════════════════════════════════════
+// Known naming inconsistencies between the sales sheet (Col G) and the
+// purchase sheet's product titles — spelling variants or extra descriptive
+// words that a plain "strip filler words" pass can't catch safely (e.g.
+// blindly removing "Sea" would break "Black Sea Bass"). Add more pairs here
+// if new mismatches turn up.
+const SALE_NAME_ALIASES = [
+  [/\bIndian Salmon \(Kaala\)/i,        'Indian Salmon (Kala)'],
+  [/\bSpot Grouper \(Pulli Kalava\)/i,  'Spot Grouper (Kalava)'],
+  [/\bSpotted Sea Crabs\b/i,            'Spotted Crabs'],
+];
+
 function parseSaleFishItems(productRaw, priceRaw) {
   if (!productRaw) return [];
   const fishSegs  = productRaw.split('|').map(s=>s.trim()).filter(Boolean);
@@ -418,6 +429,10 @@ function parseSaleFishItems(productRaw, priceRaw) {
     // purchase title is just "Whole Fish" / "Premium" — strip those filler
     // words so the two line up for an exact match.
     fishName = fishName.replace(/\bCleaned\s+/i, '').replace(/\s+Slices\b/i, '').trim();
+    // Apply known sales-sheet → purchase-sheet naming aliases
+    SALE_NAME_ALIASES.forEach(([pattern, replacement]) => {
+      fishName = fishName.replace(pattern, replacement);
+    });
     const pseg      = priceSegs[i]||'';
     const bm        = pseg.match(/₹?([\d,]+)[×x](\d+)/i);
     let unitPrice=0, totalPrice=0;
@@ -482,9 +497,24 @@ function aggregateByFish(purchaseRows, salesOrders) {
   salesOrders.forEach(o => {
     const items = parseSaleFishItems(o.productRaw, o.priceRaw);
     items.forEach(item => {
-      // Try to match purchase fish by partial name
+      // Try to match this sale item to an EXACT purchase title (Pass 1/2 only —
+      // findBestFishMatch no longer guesses a species-level fallback itself).
       const bestKey = findBestFishMatch(item.fishName, Object.keys(map));
-      const useKey  = bestKey || item.fishName;
+      let useKey;
+      if (bestKey) {
+        useKey = bestKey;
+      } else {
+        // No specific purchase variant matches — this is a cut (Curry Cut,
+        // Fillet, etc.) made from existing Premium/Regular stock rather than
+        // purchased separately. Don't guess which variant to blame the cost
+        // on (that would double-count or randomly skew one variant's margin).
+        // Instead, bucket it under a clearly-labeled species-level row with
+        // zero cost — its purchase cost is already counted in the
+        // Premium/Regular row(s) above.
+        const speciesMatch = item.fishName.match(/^[^(]*\([^)]*\)/);
+        const species = speciesMatch ? speciesMatch[0].trim() : item.fishName;
+        useKey = species + ' — Other Cuts (cost counted above)';
+      }
       if(!map[useKey]) map[useKey]={name:useKey, purchaseKg:0, purchaseCost:0, saleQty:0, saleRevenue:0};
       map[useKey].saleQty     += item.qty;
       map[useKey].saleRevenue += item.totalPrice;
@@ -525,19 +555,10 @@ function findBestFishMatch(saleName, purchaseNames) {
   });
   if (best) return best;
 
-  // Pass 3 (last resort): species-level match using the base name up to the
-  // closing parenthesis, e.g. "black pomfret (karuppu vavval)". Only used
-  // when nothing else matched at all, so at least the sale still gets
-  // grouped under the right species instead of vanishing entirely.
-  purchaseNames.forEach(pn => {
-    const pnl = pn.toLowerCase();
-    const pClose = pnl.indexOf(')');
-    const pBase  = pClose >= 0 ? pnl.slice(0, pClose+1) : pnl.split(/[\s(]/)[0];
-    if (pBase && sn.startsWith(pBase)) {
-      if (pnl.length > bestLen) { best=pn; bestLen=pnl.length; }
-    }
-  });
-  return best;
+  // No exact or substring match — return empty. The caller (aggregateByFish)
+  // handles this explicitly by routing it to a labeled species-level bucket
+  // rather than this function silently guessing a specific purchase variant.
+  return '';
 }
 
 // ═══════════════════════════════════════════════════
